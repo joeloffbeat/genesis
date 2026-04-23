@@ -69,8 +69,8 @@ pub fn get_agents(db: State<'_, DbState>) -> Result<Vec<Agent>, String> {
             })
         })
         .map_err(|e| e.to_string())?
-        .filter_map(|r| r.ok())
-        .collect();
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
 
     Ok(agents)
 }
@@ -82,6 +82,13 @@ pub fn update_agent_state(
     patch: AgentPatch,
 ) -> Result<(), String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
+
+    let exists: bool = conn
+        .query_row("SELECT 1 FROM agents WHERE id = ?1", params![id], |_| Ok(true))
+        .unwrap_or(false);
+    if !exists {
+        return Err(format!("agent {id} not found"));
+    }
 
     if let Some(debt) = patch.sleep_debt {
         conn.execute("UPDATE agents SET sleep_debt = ?1 WHERE id = ?2", params![debt, id])

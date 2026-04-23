@@ -11,6 +11,7 @@ pub fn record_void_entry(db: State<'_, DbState>) -> Result<VoidEvent, String> {
     let id = Uuid::new_v4().to_string();
     let now = Utc::now().to_rfc3339();
 
+    // All agents enter the Void simultaneously when the app closes.
     conn.execute("UPDATE agents SET last_void_entry = ?1", params![now])
         .map_err(|e| e.to_string())?;
 
@@ -55,7 +56,8 @@ pub fn record_void_exit(db: State<'_, DbState>) -> Result<Option<VoidEvent>, Str
                 duration_secs: Some(duration_secs),
             }))
         }
-        Err(_) => Ok(None),
+        Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+        Err(e) => Err(e.to_string()),
     }
 }
 

@@ -20,8 +20,8 @@ pub fn assign_task(
     let prio = priority.unwrap_or_else(|| "normal".into());
 
     conn.execute(
-        "INSERT INTO tasks (id, title, description, priority, assigned_to, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        "INSERT INTO tasks (id, title, description, priority, status, assigned_to, created_at)
+         VALUES (?1, ?2, ?3, ?4, 'active', ?5, ?6)",
         params![id, title, desc, prio, assigned_to, now],
     )
     .map_err(|e| e.to_string())?;
@@ -72,8 +72,8 @@ pub fn get_tasks(
             })
         })
         .map_err(|e| e.to_string())?
-        .filter_map(|r| r.ok())
-        .collect();
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
 
     Ok(tasks)
 }
@@ -82,10 +82,13 @@ pub fn get_tasks(
 pub fn complete_task(db: State<'_, DbState>, id: String) -> Result<(), String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
     let now = Utc::now().to_rfc3339();
-    conn.execute(
+    let rows = conn.execute(
         "UPDATE tasks SET status = 'completed', completed_at = ?1 WHERE id = ?2",
         params![now, id],
     )
     .map_err(|e| e.to_string())?;
+    if rows == 0 {
+        return Err(format!("task {id} not found"));
+    }
     Ok(())
 }
