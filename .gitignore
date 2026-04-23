@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+.superpowers/
+*.db
+genesis.config.local.json
