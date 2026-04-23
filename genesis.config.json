@@ -1,0 +1,5 @@
+{
+  "ollama_url": "http://localhost:11434",
+  "ollama_model": "fredrezones55/Gemma-4-Uncensored-HauhauCS-Aggressive",
+  "max_agents": 8
+}
