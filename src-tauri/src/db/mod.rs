@@ -26,6 +26,6 @@ mod tests {
         let count: i64 = conn
             .query_row("SELECT COUNT(*) FROM sqlite_master WHERE type='table'", [], |r| r.get(0))
             .unwrap();
-        assert!(count >= 5, "expected at least 5 tables, got {count}");
+        assert_eq!(count, 6, "expected exactly 6 tables, got {count}");
     }
 }
