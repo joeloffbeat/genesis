@@ -2,7 +2,7 @@ import { invoke } from '@tauri-apps/api/core'
 import type { Task } from '../types'
 
 export const getTasks = (status?: string): Promise<Task[]> =>
-  invoke('get_tasks', { status })
+  invoke('get_tasks', status ? { status } : undefined)
 
 export const assignTask = (
   title: string,
