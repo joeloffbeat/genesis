@@ -27,16 +27,27 @@ pub async fn generate_morning_report(
     let mut all_deliberations: Vec<Deliberation> = Vec::new();
     let mut dissent_entries: Vec<DissentEntry> = Vec::new();
     let mut decisions: Vec<String> = Vec::new();
-    let questions: Vec<String> = Vec::new();
+    let questions: Vec<String> = Vec::new(); // Phase 2: extract open questions from deliberations
+
+    // Track live agent state to avoid stale snapshots across iterations
+    let mut agent_state: std::collections::HashMap<String, (f64, i64)> = agents
+        .iter()
+        .map(|a| (a.id.clone(), (a.sleep_debt, a.mood_state)))
+        .collect();
 
     for task in &tasks {
         for agent in &agents {
+            let (current_debt, current_mood) = agent_state
+                .get(&agent.id)
+                .copied()
+                .unwrap_or((agent.sleep_debt, agent.mood_state));
+
             let prompt = build_deliberation_prompt(
                 &agent.template_json,
                 &task.title,
                 &task.description,
-                agent.sleep_debt,
-                agent.mood_state,
+                current_debt,
+                current_mood,
             );
 
             let content = call_ollama(prompt, &config).await?;
@@ -46,35 +57,40 @@ pub async fn generate_morning_report(
                 "agent_id": agent.id,
                 "agent_name": agent.name,
                 "task_id": task.id,
-                "chunk": content.clone(),
+                "chunk": &content,
             }))
             .ok();
 
-            let result = make_deliberation(&task.id, &agent.id, content.clone());
+            let result = make_deliberation(&task.id, &agent.id, content);
 
             if result.deliberation.is_dissent {
                 dissent_entries.push(DissentEntry {
                     agent_name: agent.name.clone(),
                     task_title: task.title.clone(),
-                    dissenting_opinion: content.clone(),
+                    dissenting_opinion: result.deliberation.content.clone(),
                 });
             }
 
             // Simple heuristic: first sentence as decision
-            let decision = content.lines().next().unwrap_or("").to_string();
+            let decision = result.deliberation.content.lines().next().unwrap_or("").to_string();
             decisions.push(format!("{} on '{}': {}", agent.name, task.title, decision));
 
             // Save deliberation to DB
             {
                 let conn = db.0.lock().map_err(|e| e.to_string())?;
                 save_deliberation(&conn, &result.deliberation)?;
-                // Update agent state
-                let new_debt = (agent.sleep_debt + result.sleep_debt_delta).min(1.0);
-                let new_mood = (agent.mood_state + result.mood_delta).clamp(1, 10);
+                // Update agent state using live snapshot, not initial snapshot
+                let (current_debt, current_mood) = agent_state
+                    .get(&agent.id)
+                    .copied()
+                    .unwrap_or((agent.sleep_debt, agent.mood_state));
+                let new_debt = (current_debt + result.sleep_debt_delta).min(1.0);
+                let new_mood = (current_mood + result.mood_delta).clamp(1, 10);
                 conn.execute(
                     "UPDATE agents SET sleep_debt = ?1, mood_state = ?2 WHERE id = ?3",
                     params![new_debt, new_mood, agent.id],
                 ).map_err(|e| e.to_string())?;
+                agent_state.insert(agent.id.clone(), (new_debt, new_mood));
             }
 
             all_deliberations.push(result.deliberation);
@@ -140,8 +156,8 @@ pub fn get_reports(db: State<'_, DbState>) -> Result<Vec<serde_json::Value>, Str
             }))
         })
         .map_err(|e| e.to_string())?
-        .filter_map(|r| r.ok())
-        .collect();
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
     Ok(rows)
 }
 
