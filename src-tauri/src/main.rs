@@ -8,7 +8,7 @@ mod notification;
 
 use db::DbState;
 use std::sync::Mutex;
-use tauri::{Emitter, Manager};
+use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -21,7 +21,7 @@ pub fn run() {
             let data_dir = app.path().app_data_dir().expect("no app data dir");
             std::fs::create_dir_all(&data_dir)?;
             let db_path = data_dir.join("genesis.db");
-            let conn = db::open(db_path.to_str().unwrap()).expect("failed to open DB");
+            let conn = db::open(db_path.to_str().expect("app data path is not valid UTF-8")).expect("failed to open DB");
             db::run_migrations(&conn).expect("migration failed");
 
             // Seed Luke on first run
@@ -40,22 +40,15 @@ pub fn run() {
                 ).expect("failed to seed Luke");
             }
 
+            // Close any void event left open by a prior unclean exit
+            if let Some(void_event) = commands::void::close_open_void(&conn) {
+                eprintln!("[genesis] Resumed from void: {} secs", void_event.duration_secs.unwrap_or(0));
+            }
+
             app.manage(DbState(Mutex::new(conn)));
             app.manage(cfg);
 
-            // Check for open void event on startup (app was closed without clean exit)
-            let db_state = app.state::<DbState>();
-            let result = commands::void::record_void_exit(db_state);
-            if let Ok(Some(void_event)) = result {
-                println!("Void exited: {} secs", void_event.duration_secs.unwrap_or(0));
-            }
-
             Ok(())
-        })
-        .on_window_event(|_window, event| {
-            if let tauri::WindowEvent::CloseRequested { .. } = event {
-                // Void entry is handled by JS calling record_void_entry before window closes
-            }
         })
         .invoke_handler(tauri::generate_handler![
             commands::agent::spawn_agent,

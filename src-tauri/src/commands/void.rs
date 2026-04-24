@@ -78,6 +78,29 @@ pub fn get_last_void(db: State<'_, DbState>) -> Result<Option<VoidEvent>, String
     Ok(result.ok())
 }
 
+/// Called from main.rs setup to close any void event left open by a prior unclean exit.
+pub fn close_open_void(conn: &rusqlite::Connection) -> Option<VoidEvent> {
+    let now = chrono::Utc::now().to_rfc3339();
+    let result: rusqlite::Result<(String, String)> = conn.query_row(
+        "SELECT id, entered_at FROM void_events WHERE exited_at IS NULL ORDER BY entered_at DESC LIMIT 1",
+        [],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    );
+    match result {
+        Ok((id, entered_at)) => {
+            let entered = chrono::DateTime::parse_from_rfc3339(&entered_at).ok()?;
+            let exited = chrono::DateTime::parse_from_rfc3339(&now).ok()?;
+            let duration_secs = (exited - entered).num_seconds();
+            conn.execute(
+                "UPDATE void_events SET exited_at = ?1, duration_secs = ?2 WHERE id = ?3",
+                params![now, duration_secs, id],
+            ).ok()?;
+            Some(VoidEvent { id, entered_at, exited_at: Some(now), duration_secs: Some(duration_secs) })
+        }
+        Err(_) => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
