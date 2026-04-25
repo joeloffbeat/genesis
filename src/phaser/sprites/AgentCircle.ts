@@ -21,7 +21,7 @@ export class AgentCircle extends Phaser.GameObjects.Container {
 
     // scene.make with add:false creates without adding to scene display list,
     // so the container is the sole owner and renders them at the right position.
-    this.circle = scene.make.graphics({ x: 0, y: 0, add: false })
+    this.circle = scene.make.graphics({ x: 0, y: 0 }, false)
     this.circle.fillStyle(colorNum, 1)
     this.circle.fillCircle(0, 0, 12)
     this.circle.lineStyle(2, 0xffffff, 0.4)
@@ -36,8 +36,7 @@ export class AgentCircle extends Phaser.GameObjects.Container {
       y: 18,
       text: name,
       style: { fontSize: '10px', color: '#ffffff', stroke: '#000000', strokeThickness: 2 },
-      add: false,
-    }).setOrigin(0.5)
+    }, false).setOrigin(0.5)
 
     this.add([this.circle, this.label])
     scene.add.existing(this)
@@ -75,8 +74,7 @@ export class AgentCircle extends Phaser.GameObjects.Container {
         padding: { x: 5, y: 3 },
         wordWrap: { width: 120 },
       },
-      add: false,
-    }).setOrigin(0.5, 1)
+    }, false).setOrigin(0.5, 1)
     this.add(this.bubble)
     this.bubbleTimer = setTimeout(() => this.clearBubble(), 5000)
   }
