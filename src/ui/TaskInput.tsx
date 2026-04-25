@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { assignTask } from '../bridge/tasks'
+import { generateMorningReport } from '../bridge/ollama'
 import { useTaskStore } from '../store/taskStore'
 import { PhaserBridge } from '../phaser/PhaserBridge'
 
@@ -17,6 +18,8 @@ export function TaskInput() {
       addTask(task)
       PhaserBridge.notifyTaskAssigned(task)
       setValue('')
+      // Kick off deliberation — fire and forget, events stream back via Tauri
+      generateMorningReport().catch(console.error)
     } finally {
       setBusy(false)
     }
