@@ -3,6 +3,7 @@ import { listen } from '@tauri-apps/api/event'
 import { MorningReport } from '../types'
 
 interface ReportStore {
+  reports: MorningReport[]
   latestReport: MorningReport | null
   isVisible: boolean
   initialize: () => void
@@ -11,12 +12,17 @@ interface ReportStore {
 }
 
 export const useReportStore = create<ReportStore>((set) => ({
+  reports: [],
   latestReport: null,
   isVisible: false,
 
   initialize: () => {
     listen<MorningReport>('morning_report_ready', (event) => {
-      set({ latestReport: event.payload, isVisible: true })
+      set((state) => ({
+        reports: [...state.reports, event.payload],
+        latestReport: event.payload,
+        isVisible: true,
+      }))
     })
   },
 

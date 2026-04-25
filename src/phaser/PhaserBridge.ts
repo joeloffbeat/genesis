@@ -19,6 +19,8 @@ class PhaserBridgeClass {
     if (this.initialized) return
     this.initialized = true
 
+    listen<Task>('task_assigned', (e) =>
+      this.broadcast({ type: 'task_assigned', payload: e.payload }))
     listen<Agent>('agent_state_changed', (e) =>
       this.broadcast({ type: 'agent_state_changed', payload: e.payload }))
     listen<VoidEvent>('void_entered', (e) =>
