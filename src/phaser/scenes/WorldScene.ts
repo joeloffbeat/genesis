@@ -92,10 +92,11 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private setupCamera() {
-    const mapW = MAP_COLS * TILE_W
-    const mapH = MAP_ROWS * TILE_H
-    this.cameras.main.setBounds(-ORIGIN_X, -ORIGIN_Y, mapW * 2, mapH * 4)
+    // Large bounds so panning is unconstrained in any direction
+    this.cameras.main.setBounds(-2000, -1000, 6000, 4000)
     this.cameras.main.setZoom(1)
+    // Start centered on the map
+    this.cameras.main.centerOn(ORIGIN_X, ORIGIN_Y)
   }
 
   private setupInputs() {

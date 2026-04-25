@@ -19,7 +19,9 @@ export class AgentCircle extends Phaser.GameObjects.Container {
 
     const colorNum = parseInt(color.replace('#', ''), 16)
 
-    this.circle = scene.add.graphics()
+    // Use raw constructors — scene.add.* also registers to the scene display list,
+    // which causes double-rendering when children are later added to a Container.
+    this.circle = new Phaser.GameObjects.Graphics(scene)
     this.circle.fillStyle(colorNum, 1)
     this.circle.fillCircle(0, 0, 12)
     this.circle.lineStyle(2, 0xffffff, 0.4)
@@ -29,7 +31,7 @@ export class AgentCircle extends Phaser.GameObjects.Container {
       Phaser.Geom.Circle.Contains,
     )
 
-    this.label = scene.add.text(0, 18, name, {
+    this.label = new Phaser.GameObjects.Text(scene, 0, 18, name, {
       fontSize: '10px',
       color: '#ffffff',
       stroke: '#000000',
@@ -62,7 +64,7 @@ export class AgentCircle extends Phaser.GameObjects.Container {
   showBubble(message: string) {
     this.clearBubble()
 
-    this.bubble = this.scene.add.text(0, -30, message, {
+    this.bubble = new Phaser.GameObjects.Text(this.scene, 0, -30, message, {
       fontSize: '9px',
       color: '#ffffff',
       backgroundColor: '#1a1a2e',
