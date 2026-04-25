@@ -1,0 +1,150 @@
+import Phaser from 'phaser'
+import {
+  WORLD_MAP, TILE_COLORS, TILE_W, TILE_H,
+  tileToPixel, MAP_ROWS, MAP_COLS, TileType,
+} from '../../world/worldMap'
+import { useAgentStore } from '../../store/agentStore'
+import { PhaserBridge } from '../PhaserBridge'
+import { AgentCircle } from '../sprites/AgentCircle'
+import type { Agent } from '../../types'
+
+const ORIGIN_X = 600
+const ORIGIN_Y = 160
+
+export class WorldScene extends Phaser.Scene {
+  private sprites = new Map<string, AgentCircle>()
+  private isDragging = false
+  private dragStartX = 0
+  private dragStartY = 0
+
+  constructor() {
+    super({ key: 'WorldScene' })
+  }
+
+  preload() {
+    // Custom sprite support: loaded per agent in create() after store init
+  }
+
+  async create() {
+    this.drawMap()
+    this.setupCamera()
+    this.setupInputs()
+    this.setupBridgeListeners()
+
+    const store = useAgentStore.getState()
+    await store.initialize()
+
+    for (const agent of Object.values(useAgentStore.getState().agents)) {
+      this.spawnAgentSprite(agent)
+    }
+  }
+
+  private drawMap() {
+    const g = this.add.graphics()
+
+    type TileEntry = { col: number; row: number; type: TileType }
+    const tiles: TileEntry[] = []
+
+    for (let row = 0; row < WORLD_MAP.length; row++) {
+      for (let col = 0; col < WORLD_MAP[row].length; col++) {
+        const type = WORLD_MAP[row][col] as TileType
+        if (type !== 'V') tiles.push({ col, row, type })
+      }
+    }
+
+    tiles.sort((a, b) => (a.col + a.row) - (b.col + b.row))
+
+    for (const { col, row, type } of tiles) {
+      const colorHex = TILE_COLORS[type]
+      if (!colorHex) continue
+
+      const { x, y } = tileToPixel(col, row, ORIGIN_X, ORIGIN_Y)
+      const hw = TILE_W / 2
+      const hh = TILE_H / 2
+
+      g.fillStyle(parseInt(colorHex.replace('#', ''), 16), 1)
+      g.fillPoints([
+        new Phaser.Geom.Point(x, y - hh),
+        new Phaser.Geom.Point(x + hw, y),
+        new Phaser.Geom.Point(x, y + hh),
+        new Phaser.Geom.Point(x - hw, y),
+      ], true)
+
+      g.lineStyle(1, 0x000000, 0.15)
+      g.strokePoints([
+        new Phaser.Geom.Point(x, y - hh),
+        new Phaser.Geom.Point(x + hw, y),
+        new Phaser.Geom.Point(x, y + hh),
+        new Phaser.Geom.Point(x - hw, y),
+      ], true)
+    }
+  }
+
+  private setupCamera() {
+    const mapW = MAP_COLS * TILE_W
+    const mapH = MAP_ROWS * TILE_H
+    this.cameras.main.setBounds(-ORIGIN_X, -ORIGIN_Y, mapW * 2, mapH * 4)
+    this.cameras.main.setZoom(1)
+  }
+
+  private setupInputs() {
+    this.input.on('wheel', (_ptr: unknown, _objs: unknown, _dx: number, dy: number) => {
+      const cam = this.cameras.main
+      cam.setZoom(Phaser.Math.Clamp(cam.zoom - dy * 0.001, 0.3, 2.0))
+    })
+
+    this.input.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
+      if (ptr.middleButtonDown() || ptr.rightButtonDown()) {
+        this.isDragging = true
+        this.dragStartX = ptr.x
+        this.dragStartY = ptr.y
+      }
+    })
+
+    this.input.on('pointermove', (ptr: Phaser.Input.Pointer) => {
+      if (!this.isDragging) return
+      const cam = this.cameras.main
+      cam.scrollX -= (ptr.x - this.dragStartX) / cam.zoom
+      cam.scrollY -= (ptr.y - this.dragStartY) / cam.zoom
+      this.dragStartX = ptr.x
+      this.dragStartY = ptr.y
+    })
+
+    this.input.on('pointerup', () => {
+      this.isDragging = false
+    })
+
+    this.input.keyboard?.on('keydown-F', () => {
+      this.cameras.main.stopFollow()
+    })
+  }
+
+  private setupBridgeListeners() {
+    PhaserBridge.on((event) => {
+      if (event.type === 'agent_move') {
+        const { id, tile_x, tile_y } = event.payload
+        this.sprites.get(id)?.moveToTile(tile_x, tile_y, ORIGIN_X, ORIGIN_Y)
+      } else if (event.type === 'agent_say') {
+        const { id, message } = event.payload
+        this.sprites.get(id)?.showBubble(message)
+      } else if (event.type === 'agent_emote') {
+        const { id, expression } = event.payload
+        this.sprites.get(id)?.showEmote(expression)
+      }
+    })
+  }
+
+  private spawnAgentSprite(agent: Agent) {
+    const { x, y } = tileToPixel(agent.tile_x ?? 1, agent.tile_y ?? 1, ORIGIN_X, ORIGIN_Y)
+    const sprite = new AgentCircle(
+      this, x, y,
+      agent.id, agent.name, agent.color ?? '#60a5fa',
+    )
+
+    sprite.getCircle().on('pointerdown', () => {
+      this.cameras.main.startFollow(sprite, true, 0.1, 0.1)
+    })
+
+    this.sprites.set(agent.id, sprite)
+  }
+}

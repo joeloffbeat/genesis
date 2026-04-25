@@ -48,7 +48,7 @@ export class AgentCircle extends Phaser.GameObjects.Container {
     return this.circle
   }
 
-  moveTo(col: number, row: number, originX: number, originY: number) {
+  moveToTile(col: number, row: number, originX: number, originY: number) {
     const { x, y } = tileToPixel(col, row, originX, originY)
     this.scene.tweens.add({
       targets: this,
