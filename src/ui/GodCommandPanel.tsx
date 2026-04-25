@@ -26,27 +26,29 @@ export function GodCommandPanel() {
       bottom: 16,
       left: '50%',
       transform: 'translateX(-50%)',
-      background: 'rgba(10,10,20,0.85)',
-      border: '1px solid #333',
+      background: 'rgba(10,8,3,0.82)',
+      border: '1px solid rgba(139,115,85,0.3)',
       borderRadius: 8,
       padding: '10px 14px',
       display: 'flex',
       gap: 8,
       alignItems: 'center',
-      backdropFilter: 'blur(4px)',
-      zIndex: 100,
-      minWidth: 420,
+      backdropFilter: 'blur(6px)',
+      zIndex: 20,
+      minWidth: 460,
     }}>
       <select
         value={selectedId ?? ''}
         onChange={(e) => setSelectedId(e.target.value || null)}
         style={{
-          background: '#1a1a2e',
-          color: '#ccc',
-          border: '1px solid #444',
+          background: 'rgba(139,115,85,0.08)',
+          color: '#c4a882',
+          border: '1px solid rgba(139,115,85,0.2)',
           borderRadius: 4,
-          padding: '4px 8px',
-          fontSize: 12,
+          padding: '7px 8px',
+          fontSize: 11,
+          fontFamily: 'monospace',
+          outline: 'none',
         }}
       >
         <option value=''>All agents</option>
@@ -63,28 +65,32 @@ export function GodCommandPanel() {
           disabled={sending}
           style={{
             flex: 1,
-            background: '#111',
-            color: '#eee',
-            border: '1px solid #444',
+            background: 'rgba(139,115,85,0.08)',
+            color: '#c4a882',
+            border: '1px solid rgba(139,115,85,0.2)',
             borderRadius: 4,
-            padding: '4px 10px',
-            fontSize: 12,
+            padding: '7px 10px',
+            fontSize: 11,
+            fontFamily: 'monospace',
+            outline: 'none',
           }}
         />
         <button
           type='submit'
           disabled={sending || !message.trim()}
           style={{
-            background: '#4a4a8a',
-            color: '#fff',
-            border: 'none',
+            background: 'rgba(139,115,85,0.25)',
+            color: '#c4a882',
+            border: '1px solid rgba(139,115,85,0.4)',
             borderRadius: 4,
-            padding: '4px 14px',
-            fontSize: 12,
-            cursor: 'pointer',
+            padding: '7px 12px',
+            fontSize: 11,
+            fontFamily: 'monospace',
+            cursor: sending ? 'wait' : 'pointer',
+            whiteSpace: 'nowrap',
           }}
         >
-          {sending ? '...' : 'Send'}
+          {sending ? '...' : 'Command →'}
         </button>
       </form>
     </div>

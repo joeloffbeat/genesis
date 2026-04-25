@@ -99,24 +99,35 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private setupInputs() {
-    this.input.on('wheel', (_ptr: unknown, _objs: unknown, _dx: number, dy: number) => {
+    // Zoom toward cursor
+    this.input.on('wheel', (ptr: Phaser.Input.Pointer, _objs: unknown, _dx: number, dy: number) => {
       const cam = this.cameras.main
-      cam.setZoom(Phaser.Math.Clamp(cam.zoom - dy * 0.001, 0.3, 2.0))
+      const oldZoom = cam.zoom
+      const newZoom = Phaser.Math.Clamp(oldZoom * (1 - dy * 0.0008), 0.3, 2.5)
+      const wx = cam.scrollX + ptr.x / oldZoom
+      const wy = cam.scrollY + ptr.y / oldZoom
+      cam.setZoom(newZoom)
+      cam.scrollX = wx - ptr.x / newZoom
+      cam.scrollY = wy - ptr.y / newZoom
     })
 
+    // Pan: any button drag with 6px threshold to preserve sprite clicks
     this.input.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
-      if (ptr.middleButtonDown() || ptr.rightButtonDown()) {
-        this.isDragging = true
-        this.dragStartX = ptr.x
-        this.dragStartY = ptr.y
-      }
+      this.isDragging = false
+      this.dragStartX = ptr.x
+      this.dragStartY = ptr.y
     })
 
     this.input.on('pointermove', (ptr: Phaser.Input.Pointer) => {
-      if (!this.isDragging) return
+      if (!ptr.isDown) return
+      const dx = ptr.x - this.dragStartX
+      const dy = ptr.y - this.dragStartY
+      if (!this.isDragging && Math.sqrt(dx * dx + dy * dy) < 6) return
+      this.isDragging = true
       const cam = this.cameras.main
-      cam.scrollX -= (ptr.x - this.dragStartX) / cam.zoom
-      cam.scrollY -= (ptr.y - this.dragStartY) / cam.zoom
+      cam.stopFollow()
+      cam.scrollX -= dx / cam.zoom
+      cam.scrollY -= dy / cam.zoom
       this.dragStartX = ptr.x
       this.dragStartY = ptr.y
     })
