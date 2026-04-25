@@ -166,7 +166,8 @@ pub fn get_reports(db: State<'_, DbState>) -> Result<Vec<serde_json::Value>, Str
 fn load_agents(conn: &rusqlite::Connection) -> Result<Vec<crate::models::agent::Agent>, String> {
     let mut stmt = conn.prepare(
         "SELECT id, name, template_json, sprite_key, sleep_debt, mood_state,
-                void_philosophy, is_scribe, world_x, world_y, created_at, last_void_entry
+                void_philosophy, is_scribe, world_x, world_y, created_at, last_void_entry,
+                color, personality, bore_interval_secs, tile_x, tile_y, journey_log_path, last_activity_ts
          FROM agents"
     ).map_err(|e| e.to_string())?;
     let agents = stmt.query_map([], |row| Ok(crate::models::agent::Agent {
@@ -175,6 +176,9 @@ fn load_agents(conn: &rusqlite::Connection) -> Result<Vec<crate::models::agent::
         void_philosophy: row.get(6)?, is_scribe: row.get::<_, i64>(7)? != 0,
         world_x: row.get(8)?, world_y: row.get(9)?, created_at: row.get(10)?,
         last_void_entry: row.get(11)?,
+        color: row.get(12)?, personality: row.get(13)?, bore_interval_secs: row.get(14)?,
+        tile_x: row.get(15)?, tile_y: row.get(16)?, journey_log_path: row.get(17)?,
+        last_activity_ts: row.get(18)?,
     }))
     .map_err(|e| e.to_string())?
     .collect::<Result<Vec<_>, _>>()

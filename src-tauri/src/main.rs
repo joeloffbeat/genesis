@@ -6,6 +6,8 @@ mod db;
 mod models;
 mod notification;
 
+use std::sync::Arc;
+
 use db::DbState;
 use std::sync::Mutex;
 use tauri::Manager;
@@ -45,7 +47,7 @@ pub fn run() {
                 eprintln!("[genesis] Resumed from void: {} secs", void_event.duration_secs.unwrap_or(0));
             }
 
-            app.manage(DbState(Mutex::new(conn)));
+            app.manage(DbState(Arc::new(Mutex::new(conn))));
             app.manage(cfg);
 
             Ok(())

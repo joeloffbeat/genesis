@@ -11,6 +11,14 @@ export interface Agent {
   world_y: number
   created_at: string
   last_void_entry: string | null
+  // Phase 2 fields
+  color: string
+  personality: string
+  bore_interval_secs: number
+  tile_x: number
+  tile_y: number
+  journey_log_path: string
+  last_activity_ts: number
 }
 
 export interface Task {

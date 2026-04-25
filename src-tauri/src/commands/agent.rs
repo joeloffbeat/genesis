@@ -18,9 +18,9 @@ pub fn spawn_agent(
     let sprite = sprite_key.unwrap_or_else(|| "agent_default".into());
 
     conn.execute(
-        "INSERT INTO agents (id, name, template_json, sprite_key, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5)",
-        params![id, name, template_json, sprite, now],
+        "INSERT INTO agents (id, name, template_json, sprite_key, created_at, color, personality, bore_interval_secs, tile_x, tile_y, journey_log_path)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+        params![id, name, template_json, sprite, now, "#60a5fa", "", 30, 1, 1, ""],
     )
     .map_err(|e| e.to_string())?;
 
@@ -37,6 +37,13 @@ pub fn spawn_agent(
         world_y: 64.0,
         created_at: now,
         last_void_entry: None,
+        color: "#60a5fa".into(),
+        personality: String::new(),
+        bore_interval_secs: 30,
+        tile_x: 1,
+        tile_y: 1,
+        journey_log_path: String::new(),
+        last_activity_ts: 0,
     })
 }
 
@@ -46,7 +53,8 @@ pub fn get_agents(db: State<'_, DbState>) -> Result<Vec<Agent>, String> {
     let mut stmt = conn
         .prepare(
             "SELECT id, name, template_json, sprite_key, sleep_debt, mood_state,
-                    void_philosophy, is_scribe, world_x, world_y, created_at, last_void_entry
+                    void_philosophy, is_scribe, world_x, world_y, created_at, last_void_entry,
+                    color, personality, bore_interval_secs, tile_x, tile_y, journey_log_path, last_activity_ts
              FROM agents",
         )
         .map_err(|e| e.to_string())?;
@@ -66,6 +74,13 @@ pub fn get_agents(db: State<'_, DbState>) -> Result<Vec<Agent>, String> {
                 world_y: row.get(9)?,
                 created_at: row.get(10)?,
                 last_void_entry: row.get(11)?,
+                color: row.get(12)?,
+                personality: row.get(13)?,
+                bore_interval_secs: row.get(14)?,
+                tile_x: row.get(15)?,
+                tile_y: row.get(16)?,
+                journey_log_path: row.get(17)?,
+                last_activity_ts: row.get(18)?,
             })
         })
         .map_err(|e| e.to_string())?
@@ -126,18 +141,27 @@ mod tests {
     }
 
     #[test]
-    fn test_agent_roundtrip() {
+    fn test_agent_roundtrip_with_phase2_fields() {
         let conn = test_db();
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
         conn.execute(
-            "INSERT INTO agents (id, name, template_json, sprite_key, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![id, "Luke", "{}", "luke", now],
+            "INSERT INTO agents (id, name, template_json, sprite_key, created_at, color, personality, bore_interval_secs, tile_x, tile_y, journey_log_path)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+            params![id, "Luke", "{}", "luke", now, "#f59e0b", "Curious", 45, 3, 4, "/tmp/j.log"],
         ).unwrap();
 
-        let name: String = conn
-            .query_row("SELECT name FROM agents WHERE id = ?1", params![id], |r| r.get(0))
+        let (color, tile_x, tile_y, interval): (String, i32, i32, i64) = conn
+            .query_row(
+                "SELECT color, tile_x, tile_y, bore_interval_secs FROM agents WHERE id = ?1",
+                params![id],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )
             .unwrap();
-        assert_eq!(name, "Luke");
+
+        assert_eq!(color, "#f59e0b");
+        assert_eq!(tile_x, 3);
+        assert_eq!(tile_y, 4);
+        assert_eq!(interval, 45);
     }
 }
