@@ -3,3 +3,4 @@ pub mod config;
 pub mod db;
 pub mod models;
 pub mod notification;
+pub mod world;
