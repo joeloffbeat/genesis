@@ -13,18 +13,44 @@ export class RoomScene extends Phaser.Scene {
   }
 
   preload() {
-    this.load.image('luke', '/assets/sprites/luke.png')
-    this.load.image('agent_default', '/assets/sprites/agent_default.png')
-    this.load.image('task_scroll', '/assets/objects/task_scroll.png')
-    this.load.image('room_tiles', '/assets/tilesets/room_tiles.png')
+    this.load.spritesheet('luke', '/assets/sprites/luke.png', { frameWidth: 21, frameHeight: 17 })
+    this.load.spritesheet('agent_default', '/assets/sprites/agent_default.png', { frameWidth: 21, frameHeight: 17 })
+    this.load.image('tile_stone', '/assets/tilesets/stone.png')
+    this.load.image('tile_brick', '/assets/tilesets/brick.png')
+    this.load.image('tile_rock', '/assets/tilesets/rock.png')
   }
 
   create() {
     const { width, height } = this.scale
+    const T = 32
 
-    // Room floor (placeholder: filled rectangle)
-    this.add.rectangle(width / 2, height / 2, width, height, 0x1e1a10)
-    this.add.rectangle(width / 2, height / 2, width - 20, height - 20, 0x2a2415)
+    // Dark void background
+    this.add.rectangle(width / 2, height / 2, width, height, 0x08080f)
+
+    // Isometric stone floor — staggered rows
+    const rows = Math.ceil(height / (T / 2)) + 2
+    const cols = Math.ceil(width / T) + 2
+    for (let row = 0; row < rows; row++) {
+      for (let col = -1; col < cols; col++) {
+        const x = col * T + (row % 2 === 1 ? T / 2 : 0)
+        const y = row * (T / 2)
+        this.add.image(x, y, 'tile_stone').setAlpha(0.85)
+      }
+    }
+
+    // Brick border top and bottom
+    for (let col = -1; col < cols; col++) {
+      this.add.image(col * T, 0, 'tile_brick').setDepth(1)
+      this.add.image(col * T + T / 2, height, 'tile_brick').setDepth(1)
+    }
+
+    // Rock decorations at corners
+    ;[
+      [width * 0.12, height * 0.25],
+      [width * 0.88, height * 0.25],
+      [width * 0.15, height * 0.70],
+      [width * 0.85, height * 0.65],
+    ].forEach(([x, y]) => this.add.image(x, y, 'tile_rock').setScale(1.2).setDepth(2))
 
     // Void overlay (starts invisible)
     this.voidOverlay = this.add

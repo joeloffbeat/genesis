@@ -11,8 +11,8 @@ export class AgentSprite extends Phaser.GameObjects.Container {
     super(scene, agent.world_x, agent.world_y)
     this.agentId = agent.id
 
-    this.sprite = scene.add.image(0, 0, agent.sprite_key).setScale(2)
-    this.nameLabel = scene.add.text(0, 20, agent.name, {
+    this.sprite = scene.add.image(0, 0, agent.sprite_key, 0).setScale(3)
+    this.nameLabel = scene.add.text(0, 28, agent.name, {
       fontSize: '8px',
       color: '#c4a882',
       fontFamily: 'monospace',
@@ -43,8 +43,8 @@ export class AgentSprite extends Phaser.GameObjects.Container {
     const wander = () => {
       const dx = Phaser.Math.Between(-30, 30)
       const dy = Phaser.Math.Between(-20, 20)
-      const nx = Phaser.Math.Clamp(this.x + dx, 32, 300)
-      const ny = Phaser.Math.Clamp(this.y + dy, 48, 200)
+      const nx = Phaser.Math.Clamp(this.x + dx, 48, scene.scale.width - 48)
+      const ny = Phaser.Math.Clamp(this.y + dy, 64, scene.scale.height - 64)
       scene.tweens.add({
         targets: this,
         x: nx, y: ny,
