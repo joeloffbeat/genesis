@@ -19,9 +19,9 @@ export class AgentCircle extends Phaser.GameObjects.Container {
 
     const colorNum = parseInt(color.replace('#', ''), 16)
 
-    // Use raw constructors — scene.add.* also registers to the scene display list,
-    // which causes double-rendering when children are later added to a Container.
-    this.circle = new Phaser.GameObjects.Graphics(scene)
+    // scene.make with add:false creates without adding to scene display list,
+    // so the container is the sole owner and renders them at the right position.
+    this.circle = scene.make.graphics({ x: 0, y: 0, add: false })
     this.circle.fillStyle(colorNum, 1)
     this.circle.fillCircle(0, 0, 12)
     this.circle.lineStyle(2, 0xffffff, 0.4)
@@ -31,11 +31,12 @@ export class AgentCircle extends Phaser.GameObjects.Container {
       Phaser.Geom.Circle.Contains,
     )
 
-    this.label = new Phaser.GameObjects.Text(scene, 0, 18, name, {
-      fontSize: '10px',
-      color: '#ffffff',
-      stroke: '#000000',
-      strokeThickness: 2,
+    this.label = scene.make.text({
+      x: 0,
+      y: 18,
+      text: name,
+      style: { fontSize: '10px', color: '#ffffff', stroke: '#000000', strokeThickness: 2 },
+      add: false,
     }).setOrigin(0.5)
 
     this.add([this.circle, this.label])
@@ -63,27 +64,26 @@ export class AgentCircle extends Phaser.GameObjects.Container {
 
   showBubble(message: string) {
     this.clearBubble()
-
-    this.bubble = new Phaser.GameObjects.Text(this.scene, 0, -30, message, {
-      fontSize: '9px',
-      color: '#ffffff',
-      backgroundColor: '#1a1a2e',
-      padding: { x: 5, y: 3 },
-      wordWrap: { width: 120 },
+    this.bubble = this.scene.make.text({
+      x: 0,
+      y: -30,
+      text: message,
+      style: {
+        fontSize: '9px',
+        color: '#ffffff',
+        backgroundColor: '#1a1a2e',
+        padding: { x: 5, y: 3 },
+        wordWrap: { width: 120 },
+      },
+      add: false,
     }).setOrigin(0.5, 1)
-
     this.add(this.bubble)
-
     this.bubbleTimer = setTimeout(() => this.clearBubble(), 5000)
   }
 
   showEmote(expression: string) {
     const emoteMap: Record<string, string> = {
-      think: '🤔',
-      sleep: '💤',
-      wave: '👋',
-      happy: '😊',
-      sad: '😔',
+      think: '🤔', sleep: '💤', wave: '👋', happy: '😊', sad: '😔',
     }
     this.showBubble(emoteMap[expression] ?? expression)
   }

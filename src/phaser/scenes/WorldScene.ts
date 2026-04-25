@@ -32,18 +32,23 @@ export class WorldScene extends Phaser.Scene {
     this.setupBridgeListeners()
 
     // Spawn sprites for agents already in the store
-    const initial = useAgentStore.getState().agents
-    console.log('[WorldScene] create — agents in store already:', initial.length)
-    for (const agent of initial) {
+    for (const agent of useAgentStore.getState().agents) {
       this.spawnAgentSprite(agent)
     }
 
     // Reactively spawn sprites as agents load (App.tsx triggers initialize())
     useAgentStore.subscribe((state) => {
-      console.log('[WorldScene] store update — agents:', state.agents.length)
       for (const agent of state.agents) {
         if (!this.sprites.has(agent.id)) {
-          console.log('[WorldScene] spawning sprite for', agent.id, agent.name)
+          this.spawnAgentSprite(agent)
+        }
+      }
+    })
+
+    // Fallback: re-check after 600ms in case subscription raced with initial load
+    this.time.delayedCall(600, () => {
+      for (const agent of useAgentStore.getState().agents) {
+        if (!this.sprites.has(agent.id)) {
           this.spawnAgentSprite(agent)
         }
       }
