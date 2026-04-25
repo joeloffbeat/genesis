@@ -20,8 +20,8 @@ describe('agents bridge', () => {
     const result = await spawnAgent('Luke', '{"name":"Luke"}', 'luke')
     expect(invoke).toHaveBeenCalledWith('spawn_agent', {
       name: 'Luke',
-      templateJson: '{"name":"Luke"}',
-      spriteKey: 'luke',
+      template_json: '{"name":"Luke"}',
+      sprite_key: 'luke',
     })
     expect(result).toEqual(mockAgent)
   })
