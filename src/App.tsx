@@ -8,7 +8,6 @@ import { MorningReportModal } from './ui/MorningReport'
 import { useAgentStore } from './store/agentStore'
 import { useTaskStore } from './store/taskStore'
 import { useReportStore } from './store/reportStore'
-import { recordVoidEntry } from './bridge/ollama'
 import { listen } from '@tauri-apps/api/event'
 
 export default function App() {
@@ -26,10 +25,6 @@ export default function App() {
     initReports()
 
     listen('morning_report_ready', () => setReportVisible(true))
-
-    const beforeUnload = () => { recordVoidEntry() }
-    window.addEventListener('beforeunload', beforeUnload)
-    return () => window.removeEventListener('beforeunload', beforeUnload)
   }, [])
 
   return (

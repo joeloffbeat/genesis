@@ -10,7 +10,7 @@ export const assignTask = (
   priority?: 'urgent' | 'normal' | 'background',
   assigned_to?: string,
 ): Promise<Task> =>
-  invoke('assign_task', { title, description, priority, assignedTo: assigned_to })
+  invoke('assign_task', { title, description, priority, assigned_to })
 
 export const completeTask = (id: string): Promise<void> =>
   invoke('complete_task', { id })

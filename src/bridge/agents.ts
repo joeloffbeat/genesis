@@ -9,7 +9,7 @@ export const spawnAgent = (
   template_json: string,
   sprite_key?: string,
 ): Promise<Agent> =>
-  invoke('spawn_agent', { name, templateJson: template_json, spriteKey: sprite_key })
+  invoke('spawn_agent', { name, template_json, sprite_key })
 
 export const updateAgentState = (
   id: string,
