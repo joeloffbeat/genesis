@@ -50,6 +50,14 @@ pub fn run() {
 
             Ok(())
         })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { .. } = event {
+                let state = window.state::<DbState>();
+                if let Ok(conn) = state.0.lock() {
+                    commands::void::record_void_entry_sync(&conn);
+                };
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             commands::agent::spawn_agent,
             commands::agent::get_agents,

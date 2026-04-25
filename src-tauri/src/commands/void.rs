@@ -1,12 +1,12 @@
 use crate::db::DbState;
 use crate::models::void_event::VoidEvent;
 use rusqlite::params;
-use tauri::State;
+use tauri::{Emitter, State};
 use uuid::Uuid;
 use chrono::Utc;
 
 #[tauri::command]
-pub fn record_void_entry(db: State<'_, DbState>) -> Result<VoidEvent, String> {
+pub fn record_void_entry(app: tauri::AppHandle, db: State<'_, DbState>) -> Result<VoidEvent, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
     let id = Uuid::new_v4().to_string();
     let now = Utc::now().to_rfc3339();
@@ -21,11 +21,13 @@ pub fn record_void_entry(db: State<'_, DbState>) -> Result<VoidEvent, String> {
     )
     .map_err(|e| e.to_string())?;
 
-    Ok(VoidEvent { id, entered_at: now, exited_at: None, duration_secs: None })
+    let void_event = VoidEvent { id, entered_at: now, exited_at: None, duration_secs: None };
+    app.emit("void_entered", &void_event).ok();
+    Ok(void_event)
 }
 
 #[tauri::command]
-pub fn record_void_exit(db: State<'_, DbState>) -> Result<Option<VoidEvent>, String> {
+pub fn record_void_exit(app: tauri::AppHandle, db: State<'_, DbState>) -> Result<Option<VoidEvent>, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
     let now = Utc::now().to_rfc3339();
 
@@ -49,12 +51,14 @@ pub fn record_void_exit(db: State<'_, DbState>) -> Result<Option<VoidEvent>, Str
             )
             .map_err(|e| e.to_string())?;
 
-            Ok(Some(VoidEvent {
+            let event = VoidEvent {
                 id,
                 entered_at,
                 exited_at: Some(now),
                 duration_secs: Some(duration_secs),
-            }))
+            };
+            app.emit("void_exited", &event).ok();
+            Ok(Some(event))
         }
         Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
         Err(e) => Err(e.to_string()),
@@ -99,6 +103,18 @@ pub fn close_open_void(conn: &rusqlite::Connection) -> Option<VoidEvent> {
         }
         Err(_) => None,
     }
+}
+
+pub fn record_void_entry_sync(conn: &rusqlite::Connection) {
+    let now = chrono::Utc::now().timestamp();
+    let _ = conn.execute(
+        "UPDATE agents SET last_void_entry = ?1",
+        rusqlite::params![now],
+    );
+    let _ = conn.execute(
+        "INSERT INTO void_events (id, entered_at) VALUES (?1, ?2)",
+        rusqlite::params![uuid::Uuid::new_v4().to_string(), now],
+    );
 }
 
 #[cfg(test)]
