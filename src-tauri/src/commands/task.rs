@@ -1,3 +1,4 @@
+use crate::commands::god::BoreWakers;
 use crate::db::DbState;
 use crate::models::task::Task;
 use rusqlite::params;
@@ -8,6 +9,7 @@ use chrono::Utc;
 #[tauri::command]
 pub fn assign_task(
     db: State<'_, DbState>,
+    bore_wakers: State<'_, BoreWakers>,
     title: String,
     description: Option<String>,
     priority: Option<String>,
@@ -25,6 +27,14 @@ pub fn assign_task(
         params![id, title, desc, prio, assigned_to, now],
     )
     .map_err(|e| e.to_string())?;
+
+    if let Some(ref agent_id) = assigned_to {
+        if let Ok(wakers) = bore_wakers.lock() {
+            if let Some(tx) = wakers.get(agent_id) {
+                let _ = tx.send(());
+            }
+        }
+    }
 
     Ok(Task {
         id,
