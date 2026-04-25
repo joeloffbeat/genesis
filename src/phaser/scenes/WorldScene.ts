@@ -25,18 +25,25 @@ export class WorldScene extends Phaser.Scene {
     // Custom sprite support: loaded per agent in create() after store init
   }
 
-  async create() {
+  create() {
     this.drawMap()
     this.setupCamera()
     this.setupInputs()
     this.setupBridgeListeners()
 
-    const store = useAgentStore.getState()
-    await store.initialize()
-
-    for (const agent of Object.values(useAgentStore.getState().agents)) {
+    // Spawn sprites for agents already in the store
+    for (const agent of useAgentStore.getState().agents) {
       this.spawnAgentSprite(agent)
     }
+
+    // Reactively spawn sprites as agents load (App.tsx triggers initialize())
+    useAgentStore.subscribe((state) => {
+      for (const agent of state.agents) {
+        if (!this.sprites.has(agent.id)) {
+          this.spawnAgentSprite(agent)
+        }
+      }
+    })
   }
 
   private drawMap() {

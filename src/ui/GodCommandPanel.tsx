@@ -3,7 +3,7 @@ import { useAgentStore } from '../store/agentStore'
 import { sendGodCommand } from '../bridge/god'
 
 export function GodCommandPanel() {
-  const agents = useAgentStore((s) => Object.values(s.agents))
+  const agents = useAgentStore((s) => s.agents)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [message, setMessage] = useState('')
   const [sending, setSending] = useState(false)
