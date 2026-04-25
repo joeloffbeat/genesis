@@ -27,7 +27,7 @@ export function TaskInput() {
 
   return (
     <div style={{
-      position: 'fixed', bottom: 16, left: '50%', transform: 'translateX(-50%)',
+      position: 'fixed', bottom: 70, left: '50%', transform: 'translateX(-50%)',
       zIndex: 20, width: 520, background: 'rgba(10,8,3,0.82)',
       backdropFilter: 'blur(6px)', border: '1px solid rgba(139,115,85,0.3)',
       borderRadius: 8, padding: '10px 14px', display: 'flex', gap: 10,

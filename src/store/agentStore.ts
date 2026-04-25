@@ -20,6 +20,7 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
   initialize: async () => {
     if (get().initialized) return
     const agents = await getAgents()
+    console.log('[agentStore] loaded agents:', agents)
     set({ agents, initialized: true })
 
     listen<Agent>('agent_state_changed', (event) => {

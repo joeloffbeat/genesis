@@ -32,14 +32,18 @@ export class WorldScene extends Phaser.Scene {
     this.setupBridgeListeners()
 
     // Spawn sprites for agents already in the store
-    for (const agent of useAgentStore.getState().agents) {
+    const initial = useAgentStore.getState().agents
+    console.log('[WorldScene] create — agents in store already:', initial.length)
+    for (const agent of initial) {
       this.spawnAgentSprite(agent)
     }
 
     // Reactively spawn sprites as agents load (App.tsx triggers initialize())
     useAgentStore.subscribe((state) => {
+      console.log('[WorldScene] store update — agents:', state.agents.length)
       for (const agent of state.agents) {
         if (!this.sprites.has(agent.id)) {
+          console.log('[WorldScene] spawning sprite for', agent.id, agent.name)
           this.spawnAgentSprite(agent)
         }
       }
@@ -142,6 +146,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private spawnAgentSprite(agent: Agent) {
+    console.log('[WorldScene] spawnAgentSprite', agent.id, agent.tile_x, agent.tile_y, agent.color)
     const { x, y } = tileToPixel(agent.tile_x ?? 1, agent.tile_y ?? 1, ORIGIN_X, ORIGIN_Y)
     const sprite = new AgentCircle(
       this, x, y,
