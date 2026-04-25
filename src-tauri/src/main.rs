@@ -1,10 +1,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod bore;
 mod commands;
 mod config;
 mod db;
+mod mcp;
 mod models;
 mod notification;
+mod world;
 
 use std::sync::Arc;
 
