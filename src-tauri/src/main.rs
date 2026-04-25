@@ -136,7 +136,7 @@ pub fn run() {
                     let db_clone = db_arc.clone();
                     let handle_clone = app.handle().clone();
 
-                    tokio::spawn(async move {
+                    tauri::async_runtime::spawn(async move {
                         bore::run_bore_loop(config, world_clone, handle_clone, db_clone, wake_rx, god_rx).await;
                     });
                 }
