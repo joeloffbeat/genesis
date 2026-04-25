@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import {
   WORLD_MAP, TILE_COLORS, TILE_W, TILE_H,
-  tileToPixel, MAP_ROWS, MAP_COLS, TileType,
+  tileToPixel, TileType,
 } from '../../world/worldMap'
 import { useAgentStore } from '../../store/agentStore'
 import { PhaserBridge } from '../PhaserBridge'
