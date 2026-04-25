@@ -3,6 +3,7 @@ import { GameCanvas } from './phaser/GameCanvas'
 import { HUD } from './ui/HUD'
 import { CouncilPanel } from './ui/CouncilPanel'
 import { TaskInput } from './ui/TaskInput'
+import { GodCommandPanel } from './ui/GodCommandPanel'
 import { DeliberationFeed } from './ui/DeliberationFeed'
 import { MorningReportModal } from './ui/MorningReport'
 import { useAgentStore } from './store/agentStore'
@@ -37,6 +38,7 @@ export default function App() {
       <CouncilPanel visible={councilVisible} />
       <DeliberationFeed visible={feedVisible} />
       <TaskInput />
+      <GodCommandPanel />
       {reportVisible && <MorningReportModal />}
     </div>
   )
